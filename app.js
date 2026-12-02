@@ -1,5 +1,9 @@
 /* Solmar Radar — long-tail token radar for Solana.
- * Data: CoinGecko API (api.coingecko.com, CORS open). Keyless by default.
+ * Keyed mode: CoinGecko API Pro (pro-api.coingecko.com) or Demo
+ * (api.coingecko.com). Keyless mode: GeckoTerminal
+ * (api.geckoterminal.com, CORS open) — CoinGecko's /onchain endpoints
+ * return 401 from browsers without a key, so keyless browsers must use
+ * GeckoTerminal, which serves the same pool payload.
  * Optional BYO key (localStorage only, never committed) unlocks trending
  * pools, token detail and OHLCV. The key is sent as a QUERY PARAM, not a
  * custom header, because the host's CORS allow-headers list does not
@@ -10,6 +14,7 @@
 
 const CG_DEMO_BASE = "https://api.coingecko.com/api/v3";
 const CG_PRO_BASE = "https://pro-api.coingecko.com/api/v3";
+const GT_BASE = "https://api.geckoterminal.com/api/v2";
 const CACHE_KEY = "solmar-radar-cache-v1";
 const KEY_STORE = "solmar-radar-key-v1";
 const POLL_MS = 60_000;
@@ -63,6 +68,16 @@ async function cg(path) {
   const res = await fetch(withKey(baseUrl() + path), { headers: { Accept: "application/json" } });
   if (!res.ok) {
     const err = new Error("CoinGecko " + res.status);
+    err.status = res.status;
+    throw err;
+  }
+  return res.json();
+}
+
+async function gt(path) {
+  const res = await fetch(GT_BASE + path, { headers: { Accept: "application/json" } });
+  if (!res.ok) {
+    const err = new Error("GeckoTerminal " + res.status);
     err.status = res.status;
     throw err;
   }
@@ -134,10 +149,12 @@ async function loadPools() {
   setStatus("Loading live pools…", "");
   els.error.hidden = true;
   try {
-    // Keyless: new_pools page 1 (20 pools). With a key: also trending.
+    // Keyless: new_pools via GeckoTerminal — CoinGecko /onchain returns
+    // 401 from browsers without a key. With a key: CoinGecko new + trending.
+    const keyed = !!getKey();
     const [fresh, trending] = await Promise.all([
-      cg("/onchain/networks/solana/new_pools"),
-      getKey() ? cg("/onchain/networks/solana/trending_pools").catch(() => null) : Promise.resolve(null),
+      keyed ? cg("/onchain/networks/solana/new_pools") : gt("/networks/solana/new_pools"),
+      keyed ? cg("/onchain/networks/solana/trending_pools").catch(() => null) : Promise.resolve(null),
     ]);
     const seen = new Map();
     for (const raw of [...(fresh.data || []), ...((trending && trending.data) || [])]) {
@@ -167,8 +184,13 @@ async function loadPools() {
         render();
       } else {
         setStatus("Error — could not load pools", "error");
-        showError("Could not load live pools from the CoinGecko API (" + (e.status || "network error") + "). " +
-          "This is usually a rate limit (429) — wait a minute and press Refresh. No data is shown because no real data was received.");
+        showError("Could not load live pools (" + (e.status || "network error") + "). " +
+          (e.status === 401
+            ? "The data endpoint needs an API key from this browser. Paste your CoinGecko key in the box above, or wait a minute and press Refresh."
+            : e.status === 429
+            ? "Rate limit (429) — wait a minute and press Refresh."
+            : "Check your connection and press Refresh.") +
+          " No data is shown because no real data was received.");
         els.body.innerHTML = '<tr><td colspan="11" class="empty">No live data yet.</td></tr>';
         els.count.textContent = "";
       }
