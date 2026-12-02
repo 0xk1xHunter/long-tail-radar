@@ -1,0 +1,101 @@
+/* Solmar Radar — dark, mobile-first. No build step. */
+:root {
+  --bg: #0b0f17;
+  --panel: #121826;
+  --panel2: #182238;
+  --text: #e6ebf2;
+  --muted: #8b98ad;
+  --accent: #5eead4;
+  --accent2: #38bdf8;
+  --danger: #f87171;
+  --warn: #fbbf24;
+  --border: #243044;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.45;
+}
+.top {
+  display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline;
+  justify-content: space-between; padding: 1rem 1rem .5rem;
+  border-bottom: 1px solid var(--border);
+}
+.top h1 { margin: 0; font-size: 1.5rem; letter-spacing: .02em; }
+.top h1::before { content: "◎ "; color: var(--accent); }
+.tag { margin: .1rem 0 0; color: var(--muted); font-size: .9rem; }
+.status { font-size: .85rem; color: var(--muted); }
+.status.live { color: var(--accent); }
+.status.stale { color: var(--warn); }
+.status.error { color: var(--danger); }
+main { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+.controls {
+  display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: end;
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: .8rem 1rem; margin-bottom: 1rem;
+}
+.controls label { display: flex; flex-direction: column; gap: .2rem; font-size: .8rem; color: var(--muted); }
+.controls label.check { flex-direction: row; align-items: center; gap: .4rem; font-size: .9rem; color: var(--text); }
+select, input[type="password"], button {
+  font: inherit; color: var(--text); background: var(--panel2);
+  border: 1px solid var(--border); border-radius: 6px; padding: .4rem .6rem;
+}
+button { cursor: pointer; background: var(--accent2); color: #06121f; border: none; font-weight: 600; }
+button:hover { filter: brightness(1.1); }
+.keybox {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: .8rem 1rem; margin-bottom: 1rem; font-size: .9rem;
+}
+.keybox summary { cursor: pointer; font-weight: 600; }
+.keybox label { display: inline-flex; flex-direction: column; gap: .2rem; margin: .5rem 1rem .5rem 0; color: var(--muted); font-size: .8rem; }
+.keybox input[type="password"] { min-width: 16rem; }
+.keystate { margin-left: .5rem; color: var(--accent); font-size: .85rem; }
+.warn {
+  background: #2a1e05; border: 1px solid #6b4d0b; color: #fde68a;
+  border-radius: 8px; padding: .6rem .9rem; font-size: .9rem;
+}
+.error {
+  background: #2a0d0d; border: 1px solid #7f1d1d; color: #fca5a5;
+  border-radius: 8px; padding: .6rem .9rem; margin-bottom: .8rem;
+}
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+thead th {
+  text-align: left; color: var(--muted); font-size: .75rem; text-transform: uppercase;
+  letter-spacing: .04em; padding: .5rem .4rem; border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+tbody td { padding: .55rem .4rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--panel); }
+td.num, th.num { text-align: right; }
+.pos { color: #4ade80; } .neg { color: var(--danger); }
+.score { font-weight: 700; color: var(--accent); }
+.flag {
+  display: inline-block; font-size: .68rem; font-weight: 700; letter-spacing: .03em;
+  background: #3f1d1d; color: #fca5a5; border-radius: 4px; padding: .1rem .3rem; margin-left: .25rem;
+}
+.count { color: var(--muted); font-size: .85rem; }
+.empty { text-align: center; color: var(--muted); }
+.detail {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  padding: 1rem; margin-top: 1rem; position: relative;
+}
+.detail h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
+.detail .close { position: absolute; top: .6rem; right: .6rem; background: none; color: var(--muted); font-size: 1rem; }
+.detail dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1rem; margin: 0; font-size: .92rem; }
+.detail dt { color: var(--muted); }
+.detail dd { margin: 0; overflow-wrap: anywhere; }
+.method {
+  margin-top: 2rem; border-top: 1px solid var(--border); padding-top: 1rem;
+  font-size: .92rem; color: var(--muted);
+}
+.method h2 { color: var(--text); font-size: 1.05rem; }
+.method strong { color: var(--text); }
+footer { max-width: 1100px; margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: .85rem; }
+footer a { color: var(--accent2); }
+@media (max-width: 760px) {
+  table { display: block; overflow-x: auto; }
+  .detail dl { grid-template-columns: 1fr; }
+  .detail dd { margin-bottom: .4rem; }
+}

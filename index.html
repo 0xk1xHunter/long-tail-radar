@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solmar Radar — Long-tail token radar for Solana</title>
+<meta name="description" content="A radar for newly listed, low-cap Solana tokens. Live DEX pool data via the CoinGecko API.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90' fill='%235eead4'%3E%E2%97%8E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Solmar Radar</h1>
+    <p class="tag">Long-tail token radar for Solana &middot; newest DEX pools, ranked</p>
+  </div>
+  <div class="status" id="status">Starting&hellip;</div>
+</header>
+
+<main>
+  <section class="controls" aria-label="Controls">
+    <button id="refreshBtn" type="button">Refresh now</button>
+    <label>Min liquidity (USD)
+      <select id="minLiq">
+        <option value="0">Any</option>
+        <option value="1000" selected>$1k</option>
+        <option value="5000">$5k</option>
+        <option value="25000">$25k</option>
+        <option value="100000">$100k</option>
+      </select>
+    </label>
+    <label>Max pool age
+      <select id="maxAge">
+        <option value="0">Any</option>
+        <option value="1">1 hour</option>
+        <option value="6">6 hours</option>
+        <option value="24">24 hours</option>
+        <option value="168" selected>7 days</option>
+      </select>
+    </label>
+    <label>Min 24h volume (USD)
+      <select id="minVol">
+        <option value="0" selected>Any</option>
+        <option value="1000">$1k</option>
+        <option value="10000">$10k</option>
+        <option value="100000">$100k</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" id="hideFlagged"> Hide flagged pools</label>
+    <label>Sort by
+      <select id="sortBy">
+        <option value="score" selected>Radar score</option>
+        <option value="change24h">24h change</option>
+        <option value="volume24h">24h volume</option>
+        <option value="age">Newest first</option>
+        <option value="liquidity">Liquidity</option>
+      </select>
+    </label>
+  </section>
+
+  <details class="keybox">
+    <summary>Optional: use your own CoinGecko API key for more data (trending pools, token detail, charts)</summary>
+    <p>Keyless mode shows the 20 newest Solana pools. Paste a key to unlock
+    trending pools, pool detail and OHLCV. The key is stored only in this
+    browser's local storage and is never sent anywhere except CoinGecko.</p>
+    <label>Key type
+      <select id="keyType">
+        <option value="demo" selected>Demo (free)</option>
+        <option value="pro">Analyst / Pro</option>
+      </select>
+    </label>
+    <label>API key
+      <input id="apiKey" type="password" placeholder="Paste CoinGecko API key" autocomplete="off" spellcheck="false">
+    </label>
+    <button id="saveKeyBtn" type="button">Save key</button>
+    <button id="clearKeyBtn" type="button">Remove key</button>
+    <span id="keyState" class="keystate">Keyless mode</span>
+  </details>
+
+  <p class="warn"><strong>Not financial advice.</strong> These are brand-new,
+  low-liquidity tokens. Most of them go to zero. The radar score is a
+  sorting helper, not a recommendation.</p>
+
+  <section aria-label="Radar">
+    <div id="error" class="error" hidden></div>
+    <table id="radarTable">
+      <thead>
+        <tr>
+          <th>#</th><th>Token / Pool</th><th>Price (USD)</th>
+          <th>24h %</th><th>1h %</th><th>24h Vol</th><th>Liquidity</th>
+          <th>Buys / Sells 24h</th><th>Traders 24h</th><th>Age</th><th>Score</th>
+        </tr>
+      </thead>
+      <tbody id="radarBody">
+        <tr><td colspan="11" class="empty">Loading live pools&hellip;</td></tr>
+      </tbody>
+    </table>
+    <p class="count" id="count"></p>
+  </section>
+
+  <section id="detail" class="detail" hidden aria-label="Token detail">
+    <button id="closeDetail" type="button" class="close">&times; Close</button>
+    <h2 id="detailTitle"></h2>
+    <dl id="detailBody"></dl>
+    <p id="detailLinks"></p>
+  </section>
+
+  <section class="method" aria-label="How the score works">
+    <h2>How the radar score works (0&ndash;100)</h2>
+    <p>Every input is shown in the table, so the score is auditable:</p>
+    <ul>
+      <li><strong>Momentum 24h (20)</strong> — price change over 24h, &minus;50% &rarr; 0, +500% &rarr; 20.</li>
+      <li><strong>Momentum 1h (15)</strong> — price change over 1h, &minus;20% &rarr; 0, +200% &rarr; 15.</li>
+      <li><strong>Trader activity (15)</strong> — log-scaled unique traders in 24h (1,000 traders &rarr; 15).</li>
+      <li><strong>Buy pressure (10)</strong> — share of buys among 24h trades.</li>
+      <li><strong>Volume 24h (20)</strong> — log-scaled 24h volume ($1M &rarr; 20).</li>
+      <li><strong>Freshness (10)</strong> — pool age: &lt;1h &rarr; 10, &lt;6h &rarr; 7, &lt;24h &rarr; 4.</li>
+      <li><strong>Liquidity (10)</strong> — pool reserves: &ge;$100k &rarr; 10, &ge;$25k &rarr; 7, &ge;$5k &rarr; 4.</li>
+    </ul>
+    <p><strong>Risk flags:</strong> LOW_LIQUIDITY (reserves &lt; $5k) &middot;
+    SELL_PRESSURE (sells &gt; buys &times; 1.5 in 24h) &middot; NO_VOLUME
+    (24h volume &lt; $100) &middot; UNPRICED (FDV / market cap unknown) &middot;
+    STALE (pool &gt; 7 days old with &lt; 5 trades in 24h).</p>
+    <p><strong>Holder counts:</strong> true on-chain holder counts need a
+    keyed indexer and are not available in the keyless browser version.
+    Unique-trader counts from CoinGecko onchain data are used as the
+    holder-activity proxy instead.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>
+  (onchain DEX data) &middot; Solana DEX pools &middot; Built for the
+  Long Tail hackathon (CoinGecko API &times; Superteam), Analytics track.</p>
+  <p>Source: <a href="https://github.com/0xk1xHunter/long-tail-radar" target="_blank" rel="noopener">github.com/0xk1xHunter/long-tail-radar</a> &middot; Live demo: <a href="https://0xk1xHunter.github.io/long-tail-radar/" target="_blank" rel="noopener">0xk1xHunter.github.io/long-tail-radar</a>. No API keys are
+  stored in this app or its repository.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
